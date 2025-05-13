@@ -1,0 +1,16 @@
+FROM elasticdump/elasticsearch-dump:v6.120.0
+VOLUME ["/tmp/esarchive"]
+WORKDIR /tmp/esarchive
+ENV AZCOPY_AUTO_LOGIN_TYPE=SPN
+# RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources
+RUN apt update && apt install -y python3 wget && \
+    apt clean autoclean && apt autoremove -y && rm -rf /var/lib/apt/lists/*
+RUN cd /tmp && \
+    wget https://aka.ms/downloadazcopy-v10-linux && \
+    tar -zxvf downloadazcopy-v10-linux && \
+    mv azcopy_linux_amd64_*/azcopy /usr/bin/ && \
+    chmod +x /usr/bin/azcopy && \
+    rm -rf /tmp/*
+COPY esarchive.py /
+COPY esarchive2blob.py /
+ENTRYPOINT [ "python3", "/esarchive2blob.py" ]

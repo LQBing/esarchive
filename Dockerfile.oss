@@ -1,0 +1,11 @@
+FROM elasticdump/elasticsearch-dump:v6.120.0
+VOLUME ["/tmp/esarchive"]
+WORKDIR /tmp/esarchive
+# RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources
+RUN apt update && apt install -y python3 curl busybox && \
+    apt clean autoclean && apt autoremove -y && rm -rf /var/lib/apt/lists/*
+RUN curl https://gosspublic.alicdn.com/ossutil/install.sh | bash && \
+    rm -rf /tmp/*
+COPY esarchive.py /
+COPY esarchive2oss.py /
+ENTRYPOINT [ "python3", "/esarchive2oss.py" ]
