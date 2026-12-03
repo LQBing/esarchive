@@ -22,10 +22,15 @@ class ESArchive2Blob(ESArchive):
 
     def __azcopy_ls(self, path: str) -> List[str]:
         azcopy_path = os.path.expanduser("/usr/bin/azcopy")
-        res = subprocess.run([azcopy_path] + ['--output-level', 'essential', "list", path],
-                             capture_output=True).stdout.decode('utf-8').split('\n')
+        proc = subprocess.run([azcopy_path] + ['--output-level', 'essential', "list", path],
+                              capture_output=True)
+        res = proc.stdout.decode('utf-8').split('\n')
         if self.debug:
             print(f"azcopy ls {path} : {res}")
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"azcopy list failed for {path} (exit {proc.returncode}): "
+                f"{proc.stderr.decode('utf-8', 'replace').strip()}")
         return [i.split(";")[0] for i in res]
 
     def __azcopy_cp(self, src: str, dst: str):
@@ -34,10 +39,15 @@ class ESArchive2Blob(ESArchive):
             cmd = [azcopy_path] + ["cp", "--overwrite", "true"] + [src, dst]
         else:
             cmd = [azcopy_path] + ["cp", "--overwrite", "false"] + [src, dst]
-        subprocess.run(cmd, capture_output=True).stdout.decode(
-            'utf-8').split('\n')
+        proc = subprocess.run(cmd, capture_output=True)
         if self.debug:
             print(f"{cmd}")
+            print(proc.stdout.decode('utf-8'))
+            print(proc.stderr.decode('utf-8'))
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"azcopy cp failed: {src} -> {dst} (exit {proc.returncode}): "
+                f"{proc.stderr.decode('utf-8', 'replace').strip()}")
 
     def list_indices_in_backup(self):
         res = self.__azcopy_ls(self.blob_full_backup_path)

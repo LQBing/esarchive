@@ -1,4 +1,7 @@
 # elasticsearch archive to oss
+
+> Required Elasticsearch/OpenSearch account permissions: see
+> [Required Elasticsearch / OpenSearch permissions](README.md#required-elasticsearch--opensearch-permissions).
  
 ## build docker image
 

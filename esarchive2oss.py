@@ -41,10 +41,15 @@ class ESArchive2OSS(ESArchive):
 
     def __ossutil_ls(self, path: str) -> List[str]:
         ossutil_path = os.path.expanduser("/usr/bin/ossutil64")
-        res = subprocess.run([ossutil_path] + ["ls", "-s"] +
-                             [path], capture_output=True).stdout.decode('utf-8').split('\n')
+        proc = subprocess.run([ossutil_path] + ["ls", "-s"] +
+                              [path], capture_output=True)
+        res = proc.stdout.decode('utf-8').split('\n')
         if self.debug:
             print(f"ossutil ls {path} : {res}")
+        if proc.returncode != 0 and "Object Number is:" not in proc.stdout.decode('utf-8', 'replace'):
+            raise RuntimeError(
+                f"ossutil ls failed for {path} (exit {proc.returncode}): "
+                f"{proc.stderr.decode('utf-8', 'replace').strip()}")
         if res[0].startswith("Error"):
             raise Exception(res[0])
         if len(res) < 4:
@@ -60,10 +65,15 @@ class ESArchive2OSS(ESArchive):
             cmd = [ossutil_path] + ["cp", "-f"] + [src, dst]
         else:
             cmd = [ossutil_path] + ["cp", "-u"] + [src, dst]
-        subprocess.run(cmd, capture_output=True).stdout.decode(
-            'utf-8').split('\n')
+        proc = subprocess.run(cmd, capture_output=True)
         if self.debug:
             print(f"{cmd}")
+            print(proc.stdout.decode('utf-8'))
+            print(proc.stderr.decode('utf-8'))
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"ossutil cp failed: {src} -> {dst} (exit {proc.returncode}): "
+                f"{proc.stderr.decode('utf-8', 'replace').strip()}")
 
     def list_indices_in_backup(self) -> List[str]:
         res = self.__ossutil_ls(self.oss_full_backup_path)

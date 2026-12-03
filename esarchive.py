@@ -138,11 +138,20 @@ class ESArchive:
             else:
                 command = f"--quiet --type=data --input={self.es_protocol}://{self.es_username}:{self.es_password}@{self.es_host}:{self.es_port}/{index_name} --output={self.workdir}/{index_file} --fsCompress"
 
-            res = subprocess.run([elasticdump_path] + command.split(" "),
-                                 capture_output=True).stdout.decode('utf-8').split('\n')
+            proc = subprocess.run([elasticdump_path] + command.split(" "),
+                                  capture_output=True)
             if self.debug:
                 print(command)
-                print(res)
+                print(proc.stdout.decode('utf-8'))
+                print(proc.stderr.decode('utf-8'))
+            if proc.returncode != 0:
+                # elasticdump writes an output file even on failure; drop it so
+                # a bad dump is never uploaded, and fail loudly.
+                self.clean_index(index_name)
+                raise RuntimeError(
+                    f"elasticdump failed for index {index_name} "
+                    f"(exit {proc.returncode}): "
+                    f"{proc.stderr.decode('utf-8', 'replace').strip()}")
         print(f"Index {index_name} pulled.")
 
     def pull_all_indices(self):

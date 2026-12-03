@@ -1,5 +1,8 @@
 # elasticsearch archive to blob
 
+> Required Elasticsearch/OpenSearch account permissions: see
+> [Required Elasticsearch / OpenSearch permissions](README.md#required-elasticsearch--opensearch-permissions).
+
 ## build docker image
 ```shell
 docker build -f Dockerfile.blob -t lqbing/esarchive:blob .
